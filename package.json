@@ -1,0 +1,190 @@
+{
+	"name": "egovframe-vscode-initializr",
+	"displayName": "eGovFrame Initializr in VSCode",
+	"description": "eGovFrame project generation, code generation, and config generation, and architecture check tools for Visual Studio Code.",
+	"version": "5.1.1",
+	"icon": "assets/icons/icon.png",
+	"engines": {
+		"vscode": "^1.84.0"
+	},
+	"author": {
+		"name": "eGovFrame Center"
+	},
+	"license": "Apache-2.0",
+	"publisher": "egovframework",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/egovframework/egovframe-vscode-initializr"
+	},
+	"homepage": "https://www.egovframe.go.kr",
+	"categories": [
+		"Programming Languages",
+		"Snippets",
+		"Other"
+	],
+	"keywords": [
+		"egovframe",
+		"egov",
+		"spring",
+		"java",
+		"framework",
+		"government",
+		"initializr",
+		"generator",
+		"vscode"
+	],
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"main": "./dist/extension.js",
+	"contributes": {
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "egovframe-ActivityBar",
+					"title": "eGov-Initializr",
+					"icon": "assets/icons/icon.svg",
+					"when": "isMac"
+				},
+				{
+					"id": "egovframe-ActivityBar",
+					"title": "eGov-Initializr",
+					"icon": "assets/icons/icon.svg",
+					"when": "isWindows"
+				},
+				{
+					"id": "egovframe-ActivityBar",
+					"title": "eGov-Initializr",
+					"icon": "assets/icons/icon.svg",
+					"when": "isLinux || !isMac && !isWindows"
+				}
+			]
+		},
+		"views": {
+			"egovframe-ActivityBar": [
+				{
+					"type": "webview",
+					"id": "egovframe.SidebarProvider",
+					"name": ""
+				}
+			]
+		},
+		"commands": [
+			{
+				"command": "egovframe.egovButtonClicked",
+				"title": "eGovFrame",
+				"icon": {
+					"light": "assets/icons/settings-light.svg",
+					"dark": "assets/icons/settings-dark.svg"
+				}
+			},
+			{
+				"command": "egovframe.clearTemplateCache",
+				"title": "eGovFrame: Clear Template Cache"
+			},
+			{
+				"command": "egovframe.showTemplateCacheInfo",
+				"title": "eGovFrame: Show Template Cache Info"
+			}
+		],
+		"keybindings": [],
+		"menus": {
+			"view/title": [
+				{
+					"command": "egovframe.egovButtonClicked",
+					"group": "navigation@1",
+					"when": "view == egovframe.SidebarProvider"
+				}
+			],
+			"editor/title": [
+				{
+					"command": "egovframe.egovButtonClicked",
+					"group": "navigation@1",
+					"when": "activeWebviewPanelId == egovframe.TabPanelProvider"
+				}
+			]
+		},
+		"configuration": {
+			"title": "eGovFrame Initializr",
+			"properties": {
+				"egovframeInitializr.defaultGroupId": {
+					"type": "string",
+					"default": "egovframework.com",
+					"description": "Default maven groupId for eGovFrame projects Generation"
+				},
+				"egovframeInitializr.defaultArtifactId": {
+					"type": "string",
+					"default": "egovframe-project",
+					"description": "Default maven artifactId for eGovFrame projects Generation"
+				},
+				"egovframeInitializr.defaultPackageName": {
+					"type": "string",
+					"default": "egovframework.example.sample",
+					"description": "Default package name for eGovFrame CRUD code generation"
+				},
+				"egovframeInitializr.language": {
+					"type": "string",
+					"enum": [
+						"en",
+						"ko"
+					],
+					"default": "en",
+					"description": "Display language for eGovFrame Initializr (en: English, ko: Korean). Default is English."
+				}
+			}
+		}
+	},
+	"scripts": {
+		"vscode:prepublish": "npm run package",
+		"compile": "npm run check-types && npm run lint && node esbuild.js",
+		"watch": "npm-run-all -p watch:*",
+		"watch:esbuild": "node esbuild.js --watch",
+		"watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+		"package": "npm run check-types && npm run build:webview && npm run lint && node esbuild.js --production",
+		"check-types": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest dev",
+		"lint": "eslint src --ext ts && eslint webview-ui/src --ext ts",
+		"format": "prettier . --check",
+		"format:fix": "prettier . --write --ignore-path .prettierignore",
+		"update:all": "npm update && cd webview-ui && npm update",
+		"install:all": "npm install && cd webview-ui && npm install",
+		"dev:webview": "cd webview-ui && npm run dev",
+		"build:webview": "cd webview-ui && npm run build",
+		"prepare": "husky"
+	},
+	"lint-staged": {
+		"*.{js,ts,tsx,jsx}": [
+			"prettier --write",
+			"eslint --fix"
+		],
+		"*.{json,md,yml,yaml}": [
+			"prettier --write"
+		]
+	},
+	"devDependencies": {
+		"@types/adm-zip": "0.5.8",
+		"@types/fs-extra": "11.0.4",
+		"@types/node": "20.x",
+		"@types/vscode": "1.84.0",
+		"@typescript-eslint/eslint-plugin": "7.15.0",
+		"@typescript-eslint/parser": "7.15.0",
+		"@vscode/ripgrep": "1.18.0",
+		"@vscode/vsce": "3.7.1",
+		"esbuild": "0.25.0",
+		"eslint": "8.57.1",
+		"husky": "9.1.7",
+		"lint-staged": "16.3.3",
+		"npm-run-all": "4.1.5",
+		"ovsx": "0.10.12",
+		"prettier": "3.8.1",
+		"typescript": "5.4.5",
+		"vitest": "3.0.9"
+	},
+	"dependencies": {
+		"adm-zip": "0.6.0",
+		"fs-extra": "11.2.0",
+		"handlebars": "4.7.9",
+		"zod": "4.4.3"
+	}
+}

@@ -1,0 +1,233 @@
+[
+	{
+		"displayName": "Cache > New Cache",
+		"templateFolder": "cache",
+		"templateFile": "cache.hbs",
+		"webView": "cache-cache-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a general cache configuration file."
+	},
+	{
+		"displayName": "Cache > New Ehcache Configuration",
+		"templateFolder": "cache",
+		"templateFile": "ehcacheConfigForSpring.hbs",
+		"webView": "cache-ehcacheConfigForSpring-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "ehcacheConfigForSpring-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a file that configures the path to Ehcache to be provided to the CacheManager in a Spring environment."
+	},
+	{
+		"displayName": "Datasource > New Datasource",
+		"templateFolder": "datasource",
+		"templateFile": "datasource.hbs",
+		"webView": "datasource-datasource-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "datasource-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates datasource configurations for DBCP, C3P0, and JDBC."
+	},
+	{
+		"displayName": "Datasource > New JNDI Datasource",
+		"templateFolder": "datasource",
+		"templateFile": "jndiDatasource.hbs",
+		"webView": "datasource-jndiDatasource-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "jndiDatasource-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a JNDI-based datasource configuration."
+	},
+	{
+		"displayName": "ID Generation > New Sequence ID Generation",
+		"templateFolder": "idGeneration",
+		"templateFile": "xml-id-gnr-sequence-service.hbs",
+		"webView": "id-gnr-sequence-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "xml-id-gnr-sequence-service-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a sequence-based ID generation service configuration."
+	},
+	{
+		"displayName": "ID Generation > New Table ID Generation",
+		"templateFolder": "idGeneration",
+		"templateFile": "xml-id-gnr-table-service.hbs",
+		"webView": "id-gnr-table-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "xml-id-gnr-table-service-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a table-based ID generation service configuration."
+	},
+	{
+		"displayName": "ID Generation > New UUID Generation",
+		"templateFolder": "idGeneration",
+		"templateFile": "xml-id-gnr-uuid-service.hbs",
+		"webView": "id-gnr-uuid-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "xml-id-gnr-uuid-service-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a UUID-based ID generation service configuration."
+	},
+	{
+		"displayName": "Logging > New Console Appender",
+		"templateFolder": "logging",
+		"templateFile": "console.hbs",
+		"webView": "logging-console-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "console-java.hbs",
+		"yamlTemplate": "console-yaml.hbs",
+		"propertiesTemplate": "console-properties.hbs",
+		"description": "Creates an appender configuration that outputs logs to the console."
+	},
+	{
+		"displayName": "Logging > New File Appender",
+		"templateFolder": "logging",
+		"templateFile": "file.hbs",
+		"webView": "logging-file-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "file-java.hbs",
+		"yamlTemplate": "file-yaml.hbs",
+		"propertiesTemplate": "file-properties.hbs",
+		"description": "Creates an appender configuration that writes logs to a file."
+	},
+	{
+		"displayName": "Logging > New Rolling File Appender",
+		"templateFolder": "logging",
+		"templateFile": "rollingFile.hbs",
+		"webView": "logging-rollingFile-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "rollingFile-java.hbs",
+		"yamlTemplate": "rollingFile-yaml.hbs",
+		"propertiesTemplate": "rollingFile-properties.hbs",
+		"description": "Creates an appender configuration that rolls log files based on file size."
+	},
+	{
+		"displayName": "Logging > New Time-Based Rolling File Appender",
+		"templateFolder": "logging",
+		"templateFile": "timeBasedRollingFile.hbs",
+		"webView": "logging-timeBasedRollingFile-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "timeBasedRollingFile-java.hbs",
+		"yamlTemplate": "timeBasedRollingFile-yaml.hbs",
+		"propertiesTemplate": "timeBasedRollingFile-properties.hbs",
+		"description": "Creates an appender configuration that rolls log files based on time."
+	},
+	{
+		"displayName": "Logging > New JDBC Appender",
+		"templateFolder": "logging",
+		"templateFile": "jdbc.hbs",
+		"webView": "logging-jdbc-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "jdbc-java.hbs",
+		"yamlTemplate": "jdbc-yaml.hbs",
+		"propertiesTemplate": "jdbc-properties.hbs",
+		"description": "Creates a JDBC appender configuration that stores logs in a database."
+	},
+	{
+		"displayName": "Property > New Property",
+		"templateFolder": "property",
+		"templateFile": "property.hbs",
+		"webView": "property-property-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "property-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a property configuration that allows external management of information such as system environment variables."
+	},
+	{
+		"displayName": "Scheduling > New Detail Bean Job",
+		"templateFolder": "scheduling",
+		"templateFile": "beanJob.hbs",
+		"webView": "scheduling-beanJob-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "beanJob-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a job (job detail) that encapsulates the information required to execute a task."
+	},
+	{
+		"displayName": "Scheduling > New Method Invoking Job",
+		"templateFolder": "scheduling",
+		"templateFile": "methodJob.hbs",
+		"webView": "scheduling-methodJob-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "methodJob-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a job (job detail) that periodically invokes a method of a specific bean object."
+	},
+	{
+		"displayName": "Scheduling > New Simple Trigger",
+		"templateFolder": "scheduling",
+		"templateFile": "simpleTrigger.hbs",
+		"webView": "scheduling-simpleTrigger-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "simpleTrigger-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a trigger for simple scheduling that executes tasks based on specific times, repeat counts, delays, and so on."
+	},
+	{
+		"displayName": "Scheduling > New Cron Trigger",
+		"templateFolder": "scheduling",
+		"templateFile": "cronTrigger.hbs",
+		"webView": "scheduling-cronTrigger-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "cronTrigger-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a trigger that executes tasks at specific times, days, and months based on a cron expression."
+	},
+	{
+		"displayName": "Scheduling > New Scheduler",
+		"templateFolder": "scheduling",
+		"templateFile": "scheduler.hbs",
+		"webView": "scheduling-scheduler-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "scheduler-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a scheduler configuration that registers jobs and triggers to start scheduled tasks."
+	},
+	{
+		"displayName": "Transaction > New Datasource Transaction",
+		"templateFolder": "transaction",
+		"templateFile": "datasource.hbs",
+		"webView": "transaction-datasource-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "datasource-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a configuration for declaratively managing transactions on a datasource using AOP or annotations."
+	},
+	{
+		"displayName": "Transaction > New JPA Transaction",
+		"templateFolder": "transaction",
+		"templateFile": "jpa.hbs",
+		"webView": "transaction-jpa-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "jpa-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a configuration for managing transactions in a JPA environment."
+	},
+	{
+		"displayName": "Transaction > New JTA Transaction",
+		"templateFolder": "transaction",
+		"templateFile": "jta.hbs",
+		"webView": "transaction-jta-form.html",
+		"fileNameProperty": "txtFileName",
+		"javaConfigTemplate": "jta-java.hbs",
+		"yamlTemplate": "",
+		"propertiesTemplate": "",
+		"description": "Creates a configuration for managing distributed transactions across multiple resources based on JTA."
+	}
+]

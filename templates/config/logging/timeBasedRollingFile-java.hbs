@@ -1,0 +1,53 @@
+package {{txtConfigPackage}};
+
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.config.Configurator;
+import org.apache.logging.log4j.core.config.builder.api.AppenderComponentBuilder;
+import org.apache.logging.log4j.core.config.builder.api.ComponentBuilder;
+import org.apache.logging.log4j.core.config.builder.api.ConfigurationBuilder;
+import org.apache.logging.log4j.core.config.builder.api.ConfigurationBuilderFactory;
+import org.apache.logging.log4j.core.config.builder.api.LayoutComponentBuilder;
+import org.apache.logging.log4j.core.config.builder.impl.BuiltConfiguration;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class {{txtFileName}} implements InitializingBean {
+
+    private static final String APPENDER_NAME = "{{{txtAppenderName}}}";
+
+    @Override
+    public void afterPropertiesSet() {
+        ConfigurationBuilder<BuiltConfiguration> builder = ConfigurationBuilderFactory.newConfigurationBuilder();
+
+        // RollingFile Appender
+        LayoutComponentBuilder layout = builder.newLayout("PatternLayout")
+                .addAttribute("pattern", "{{{txtConversionPattern}}}");
+
+        // Time-based Rolling Policy
+        ComponentBuilder<?> policies = builder.newComponent("Policies")
+                .addComponent(builder.newComponent("TimeBasedTriggeringPolicy")
+                        .addAttribute("interval", {{txtInterval}})
+                        .addAttribute("modulate", {{cboModulate}}));
+
+        AppenderComponentBuilder appender = builder.newAppender(APPENDER_NAME, "RollingFile")
+                .addAttribute("fileName", "{{{txtLogFileName}}}")
+                .addAttribute("filePattern", "{{{txtLogFileNamePattern}}}")
+                .add(layout)
+                .addComponent(policies);
+        builder.add(appender);
+
+        // Logger 설정
+        for (String loggerName : new String[] { "egovframework", "org.egovframe", "org.springframework" }) {
+            builder.add(builder.newLogger(loggerName, Level.DEBUG)
+                    .add(builder.newAppenderRef(APPENDER_NAME))
+                    .addAttribute("additivity", false));
+        }
+
+        // Root Logger 설정
+        builder.add(builder.newRootLogger(Level.INFO)
+                .add(builder.newAppenderRef(APPENDER_NAME)));
+
+        Configurator.reconfigure(builder.build());
+    }
+}
