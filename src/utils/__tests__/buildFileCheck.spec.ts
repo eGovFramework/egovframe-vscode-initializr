@@ -104,6 +104,23 @@ describe("checkProjectBuild", () => {
 		expect(summary).toMatchObject({ generation: "5.x", version: "5.0.0", result: "OK" })
 	})
 
+	it("4.3 WAR: 공식 web parent만 버전 없는 실행환경 의존성을 관리한다", () => {
+		const war = (group: string) =>
+			run({
+				"/p/pom.xml": pom(`
+${parent(group, "org.egovframe.web.config.parent", "4.3.2")}
+<artifactId>web</artifactId><packaging>war</packaging>
+${deps(rte4("ptl.mvc"), rte4("psl.dataaccess"))}
+`),
+			})
+		const summary = war("org.egovframe.web")
+		const web = moduleOf(summary, "pom.xml")
+		expect(web.runtime).toMatchObject({ generation: "4.x", version: "4.3.2", source: "bom" })
+		expect(lib(web, "ptl-mvc")?.status).toBe("direct")
+		expect(summary.versionConsistency).toMatchObject({ state: "pass", versions: ["4.3.2"] })
+		expect(moduleOf(war("com.example"), "pom.xml").runtime.source).toBe("artifact-pattern")
+	})
+
 	it("4.3.1형은 속성으로 4.x, 3.10형은 3.x", () => {
 		const summary43 = run({
 			"/p/pom.xml": pom(`
@@ -313,6 +330,26 @@ ${deps(
 		expect(moduleForFile("/p/other/X.java", summary, "/p")).toBeUndefined()
 	})
 
+	it.each([
+		["2.0", "", "missing"],
+		["1.0", "", "direct"],
+		["1.0", "<relativePath/>", "missing"],
+		["${revision}", "", "direct"],
+		["[1.0,2.0)", "", "direct"],
+	])("로컬 parent 1.0: 선언 버전 %s, 경로 %s → ptl-mvc %s", (version, relativePath, status) => {
+		const summary = run({
+			"/p/pom.xml": multiRootPom(),
+			"/p/a/pom.xml": pom(`
+${parent("com.ex", "root", version, relativePath)}
+<artifactId>a</artifactId>
+${deps(rte5("psl-dataaccess", "5.0.0"))}
+`),
+		})
+		const child = moduleOf(summary, "a/pom.xml")
+		expect(lib(child, "ptl-mvc")?.status).toBe(status)
+		expect(lib(child, "psl-dataaccess")?.status).toBe("direct")
+	})
+
 	it("내부 모듈 의존: 다른 모듈 좌표를 선언하면 그 모듈의 직접 선언을 합친다", () => {
 		const summary = run({
 			"/p/pom.xml": multiRootPom(["c"]),
@@ -386,6 +423,33 @@ ${props({ revision: "5.0.2" })}
 		expect(generations.generation).toBe("unknown")
 		expect(generations.versionConsistency).toMatchObject({ state: "fail", evidence: "mixed generations" })
 		expect(generations.result).toBe("NotFound")
+	})
+
+	it("import BOM은 groupId 속성을 풀고, 확인할 수 없는 그룹의 동명 BOM은 건너뛴다", () => {
+		const scope = "<type>pom</type><scope>import</scope>"
+		const summary = run({
+			"/p/pom.xml": pom(`
+${props({ "bom.group": "org.egovframe.boot" })}
+<dependencyManagement><dependencies>
+${dep("${other.group}", "egovframe-boot-starter-parent", "5.0.0", scope)}
+${dep("${bom.group}", "egovframe-boot-starter-parent", "5.1.0", scope)}
+</dependencies></dependencyManagement>
+${deps(rte5("ptl-mvc"), rte5("psl-dataaccess"))}
+`),
+		})
+		expect(moduleOf(summary, "pom.xml").runtime).toMatchObject({ source: "bom", version: "5.1.0" })
+	})
+
+	it("Gradle platform의 그룹 변수를 gradle.properties에서 해석한다", () => {
+		const summary = run({
+			"/p/gradle.properties": "bomGroup=org.egovframe.boot",
+			"/p/build.gradle": `
+dependencies {
+	implementation platform("$bomGroup:egovframe-boot-starter-parent:5.1.0")
+	implementation 'org.egovframe.rte:egovframe-rte-ptl-mvc'
+}`,
+		})
+		expect(moduleOf(summary, "build.gradle").runtime).toMatchObject({ source: "bom", version: "5.1.0" })
 	})
 
 	it("dependencyManagement import BOM은 ${egovframe.rte.version}을 경고 없이 푼다", () => {
