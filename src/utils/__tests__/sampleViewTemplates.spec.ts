@@ -150,6 +150,48 @@ describe("sample-controller-template.hbs empty input handling", () => {
 	})
 })
 
+describe("sample-service-impl-template.hbs ID generation", () => {
+	const service = (columns: string) => render("sample-service-impl-template.hbs", `CREATE TABLE orders (${columns});`)
+
+	it.each([
+		["VARCHAR(36)", "String"],
+		["VARCHAR(36) DEFAULT 'pending'", "String"],
+		["INT", "Integer"],
+		["BIGINT", "Long"],
+		["SMALLINT", "Short"],
+		["TINYINT", "Byte"],
+		["NUMBER(9)", "Integer"],
+		["NUMBER(18)", "Long"],
+		["NUMBER(19)", "BigDecimal"],
+		["NUMBER(8,2)", "BigDecimal"],
+		["DECIMAL(12,0)", "BigDecimal"],
+	])("uses the ID service method matching the %s setter", (type, method) => {
+		const java = service(`name VARCHAR(40), order_id ${type} PRIMARY KEY`)
+		expect(java).toContain(`vo.setOrderId(egovIdGnrService.getNext${method}Id());`)
+		expect(java).not.toContain("vo.setName(")
+	})
+
+	it.each(["INT AUTO_INCREMENT", "BIGINT GENERATED ALWAYS AS IDENTITY", "SERIAL", "NUMBER DEFAULT 42", "DATE"])(
+		"does not inject or call the ID service for %s",
+		(type) => {
+			const java = service(`order_id ${type} PRIMARY KEY, name VARCHAR(40)`)
+			expect(java).not.toContain("EgovIdGnrService")
+			expect(java).not.toContain("vo.setOrderId(")
+			expect(java).toContain("ordersMapper.insertOrders(vo);")
+		},
+	)
+
+	it("generates only the first part of a composite key", () => {
+		const java = service("order_id BIGINT, shop_id INT, PRIMARY KEY (order_id, shop_id)")
+		expect(java).toContain("vo.setOrderId(egovIdGnrService.getNextLongId());")
+		expect(java).not.toContain("vo.setShopId(")
+	})
+
+	it("uses the first column's type when no primary key is declared", () => {
+		expect(service("order_id INT, name VARCHAR(40)")).toContain("vo.setOrderId(egovIdGnrService.getNextIntegerId());")
+	})
+})
+
 describe("sample-service-impl-template.hbs missing row handling", () => {
 	const java = render("sample-service-impl-template.hbs")
 

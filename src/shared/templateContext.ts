@@ -11,6 +11,7 @@ export interface TemplateContext {
 	dbTableName: string
 	attributes: Column[]
 	pkAttributes: Column[]
+	idGeneration?: { pcName: string; method: string }
 	//sortOrder: string
 	//searchKeyword: string
 	//searchCondition: number
@@ -22,6 +23,23 @@ export interface TemplateContext {
 	version: string
 }
 
+const idMethods = new Map([
+	["java.lang.String", "getNextStringId"],
+	["java.lang.Integer", "getNextIntegerId"],
+	["java.lang.Long", "getNextLongId"],
+	["java.lang.Short", "getNextShortId"],
+	["java.lang.Byte", "getNextByteId"],
+	["java.math.BigDecimal", "getNextBigDecimalId"],
+])
+
+function getIdGeneration(column: Column | undefined) {
+	// 문자열 키는 기존 접두사 전략을 유지하고, DB가 채우는 숫자 키는 INSERT에서 생략한다.
+	if (!column || (column.hasDefault && column.javaType !== "java.lang.String")) {
+		return undefined
+	}
+	const method = idMethods.get(column.javaType)
+	return method ? { pcName: column.pcName, method } : undefined
+}
 // 템플릿 렌더링에 필요한 컨텍스트 정보를 생성
 export function getTemplateContext(
 	tableName: string,
@@ -43,6 +61,7 @@ export function getTemplateContext(
 		dbTableName, // 실제 DB 테이블명
 		attributes, // 전체 컬럼 정보
 		pkAttributes, // 기본키 컬럼 정보
+		idGeneration: getIdGeneration(pkAttributes[0] ?? attributes[0]),
 
 		// 검색 및 정렬 관련 기본값
 		//sortOrder: pkAttributes[0]?.columnName || attributes[0]?.columnName || "", // 정렬 필드
