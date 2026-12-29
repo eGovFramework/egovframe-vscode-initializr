@@ -53,6 +53,15 @@ function render(templateFile: string, ddl: string = productDDL): string {
 	return Handlebars.compile(fs.readFileSync(templatePath, "utf8"))(context)
 }
 
+it("includes key_name in the VO and INSERT without generating an index property", () => {
+	const ddl = `CREATE TABLE settings (id VARCHAR(36) PRIMARY KEY, key_name VARCHAR(80) NOT NULL, KEY idx_name (key_name))`
+	const mapper = render("sample-mapper-template.hbs", ddl)
+	expect(render("sample-vo-template.hbs", ddl)).toContain("private java.lang.String keyName;")
+	expect(mapper).toContain(`<if test="keyName != null">key_name,</if>`)
+	expect(mapper).toContain(`<if test="keyName != null">#{keyName},</if>`)
+	expect(mapper).not.toContain("idx_name")
+})
+
 describe("sample-thymeleaf-register.hbs", () => {
 	const html = render("sample-thymeleaf-register.hbs")
 

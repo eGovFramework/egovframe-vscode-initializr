@@ -184,6 +184,29 @@ describe("ddlParser", () => {
 		expect(result.pkAttributes[0].columnName).toBe("id")
 	})
 
+	it("keeps keyword-prefixed columns but excludes named and unnamed keys", () => {
+		const ddl = `CREATE TABLE settings (
+			id VARCHAR(36) PRIMARY KEY,
+			key_name VARCHAR(80) NOT NULL,
+			KEY_CODE\tINT,
+			keyword VARCHAR(30),
+			constraint_type VARCHAR(10),
+			kEy idx_name (key_name),
+			KEY(KEY_CODE),
+			UNIQUE\tKEY uq_keyword (keyword)
+		)`
+
+		expect(validateDDL(ddl)).toBe(true)
+		expect(parseDDL(ddl).attributes.map(({ columnName }) => columnName)).toEqual([
+			"id",
+			"key_name",
+			"KEY_CODE",
+			"keyword",
+			"constraint_type",
+		])
+		expect(validateDDL("CREATE TABLE settings (id INT, key_name)")).toBe(false)
+	})
+
 	it("should strip quotes from column names and convert snake case names", () => {
 		const result = parseDDL(`
 			CREATE TABLE user_profiles (

@@ -263,18 +263,10 @@ export function extractCreateTableStatements(sql: string): CreateTableStatement[
 }
 
 // 컬럼 정의에서 제외할 항목 검사 함수
-function isValidColumnDefinition(column: string, includePrimaryKey = false): boolean {
-	const upper = column.toUpperCase()
-
-	return (
-		column.length > 0 &&
-		!upper.startsWith("UNIQUE KEY") &&
-		!upper.startsWith("KEY") &&
-		!upper.startsWith("CONSTRAINT") &&
-		!upper.startsWith("COMMENT ON") &&
-		!upper.startsWith("FOREIGN KEY") &&
-		(includePrimaryKey || !upper.startsWith("PRIMARY KEY"))
-	)
+function isValidColumnDefinition(column: string): boolean {
+	// key_name 같은 식별자와 KEY idx_name (...), KEY(...) 같은 인덱스 정의를 구분한다.
+	const constraint = /^(?:KEY|(?:UNIQUE|FOREIGN|PRIMARY)\s+KEY|CONSTRAINT|COMMENT\s+ON)(?=\s|\(|$)/i
+	return column.length > 0 && !constraint.test(column)
 }
 
 // DDL 파싱 함수
@@ -296,7 +288,7 @@ export function parseDDL(ddl: string): ParsedDDL {
 	const columnDefinitions = createTableStatement.body
 	const columnsArray = splitColumnDefinitions(columnDefinitions)
 		.map((column) => column.replace(/\s+/g, " ").trim())
-		.filter((column) => isValidColumnDefinition(column, true))
+		.filter(isValidColumnDefinition)
 
 	const attributes: Column[] = []
 	const pkAttributes: Column[] = []
@@ -334,10 +326,6 @@ export function parseDDL(ddl: string): ParsedDDL {
 
 	// 각 컬럼 파싱
 	columnsArray.forEach((columnDef) => {
-		if (columnDef.trim().toUpperCase().startsWith("PRIMARY KEY")) {
-			return // PRIMARY KEY 정의 줄은 건너뛰기
-		}
-
 		// 기본 컬럼 정보 추출 (백틱 처리 추가)
 		const parts = columnDef.split(" ").filter((part) => part.trim()) // 빈 문자열 제거
 		const columnName = parts[0]?.replace(/[`"']/g, "") // 백틱과 따옴표 제거
@@ -436,11 +424,11 @@ export function validateDDL(ddl: string): boolean {
 
 	// 각 컬럼 정의 검증
 	const columnDefinitions = createTableStatement.body
-	const columnsArray = splitColumnDefinitions(columnDefinitions).filter((column) => isValidColumnDefinition(column))
+	const columnsArray = splitColumnDefinitions(columnDefinitions).filter(isValidColumnDefinition)
 
 	// 각 컬럼에 컬럼명과 자료형이 있는지 확인
 	for (const columnDef of columnsArray) {
-		const parts = columnDef.split(" ").filter((part) => part.trim())
+		const parts = columnDef.split(/\s+/)
 		const columnName = parts[0]?.replace(/[`"']/g, "")
 		const dataType = parts[1]
 
