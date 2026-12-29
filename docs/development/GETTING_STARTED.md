@@ -94,11 +94,11 @@ cd webview-ui && npm run test   # 웹뷰 테스트
 
 ## 7. VSIX로 설치해서 확인
 
-배포되는 형태 그대로 확인하려면 VSIX를 만들어 설치합니다.
+배포되는 형태 그대로 확인하려면 저장소 루트에서 VSIX를 만들어 설치합니다. `--out`으로 파일 이름을 지정하면 확장 버전이 바뀌어도 같은 명령을 사용할 수 있습니다.
 
 ```bash
-npx vsce package
-code --install-extension egovframe-vscode-initializr-5.1.0.vsix
+npx vsce package --out ./egovframe-initializr.vsix
+code --install-extension ./egovframe-initializr.vsix
 ```
 
 `vsce package`는 먼저 `npm run package`(타입 검사, 웹뷰 빌드, 린트, 프로덕션 번들)를 실행합니다. 자세한 내용은 [RELEASE_GUIDE.md](../operations/RELEASE_GUIDE.md)에 있습니다.

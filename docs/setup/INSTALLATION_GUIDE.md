@@ -24,10 +24,12 @@ Marketplace 페이지는 [eGovFrame Initializr in VSCode](https://marketplace.vi
 
 ### VSIX 파일로 설치
 
-Marketplace에 접속할 수 없는 환경에서는 VSIX 파일로 설치합니다. Extensions 뷰의 `...` 메뉴에서 **Install from VSIX...**를 선택하거나 아래 명령을 실행합니다.
+Marketplace에 접속할 수 없다면 인터넷에 연결된 컴퓨터에서 [공식 릴리스](https://github.com/eGovFramework/egovframe-vscode-initializr/releases/latest)의 **Assets**에 있는 `.vsix` 파일을 내려받아 설치할 컴퓨터로 옮깁니다. 확장 버전과 내장 프로젝트 템플릿의 버전은 다를 수 있습니다.
+
+Extensions 뷰의 `...` 메뉴에서 **Install from VSIX...**를 선택하거나 파일이 있는 폴더에서 아래 명령을 실행합니다. 확장 5.1.1을 예로 들었으며, 다른 버전을 받았다면 파일 이름을 바꿉니다.
 
 ```bash
-code --install-extension egovframe-vscode-initializr-5.1.0.vsix
+code --install-extension ./egovframe-vscode-initializr-5.1.1.vsix
 ```
 
 VSIX에는 최신 버전의 프로젝트 템플릿 23종과 CRUD 코드 템플릿, 설정 템플릿이 모두 들어 있습니다. 그래서 폐쇄망에서도 최신 버전 템플릿을 사용하는 프로젝트 생성, CRUD 코드 생성, 설정 파일 생성, 아키텍처 점검을 모두 쓸 수 있습니다.

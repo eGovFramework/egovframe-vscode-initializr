@@ -43,10 +43,10 @@ Marketplace 페이지는 [eGovFrame Initializr in VSCode](https://marketplace.vi
 
 ### VSIX 파일로 설치
 
-Extensions 뷰의 `...` 메뉴에서 **Install from VSIX...**를 선택하거나 아래 명령을 실행합니다.
+[공식 릴리스](https://github.com/eGovFramework/egovframe-vscode-initializr/releases/latest)의 **Assets**에서 `.vsix` 파일을 내려받습니다. Extensions 뷰의 `...` 메뉴에서 **Install from VSIX...**를 선택하거나, 파일을 내려받은 폴더에서 다음과 같이 설치합니다. 아래는 확장 5.1.1의 예이며, 다른 버전은 실제 파일 이름으로 바꿉니다.
 
 ```bash
-code --install-extension egovframe-vscode-initializr-5.1.0.vsix
+code --install-extension ./egovframe-vscode-initializr-5.1.1.vsix
 ```
 
 설정 항목, 명령, 문제 해결은 [`docs/setup/INSTALLATION_GUIDE.md`](docs/setup/INSTALLATION_GUIDE.md)에 있습니다. 소스 코드에서 직접 빌드해서 실행하는 방법은 [`docs/development/GETTING_STARTED.md`](docs/development/GETTING_STARTED.md)에 있습니다.
