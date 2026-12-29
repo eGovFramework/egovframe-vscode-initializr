@@ -51,10 +51,11 @@ const MODULE_FILES: Record<string, BuildModuleCheck["buildTool"]> = {
 	"build.gradle.kts": "gradle-kts",
 }
 const RUNTIME_VERSION_PROPERTIES = ["egovframe.rte.version", "org.egovframe.rte.version", "egovframework.rte.version"]
-const EGOV_BOM_ARTIFACTS = new Set([
-	"egovframe-web-config-parent",
-	"egovframe-boot-starter-parent",
-	"org.egovframe.boot.starter.parent",
+const EGOV_BOM_GROUPS = new Map([
+	["egovframe-web-config-parent", "org.egovframe.web"],
+	["org.egovframe.web.config.parent", "org.egovframe.web"],
+	["egovframe-boot-starter-parent", "org.egovframe.boot"],
+	["org.egovframe.boot.starter.parent", "org.egovframe.boot"],
 ])
 const RUNTIME_GROUPS = new Set(["org.egovframe.rte", "egovframework.rte"])
 const MAVEN_SCOPES = new Set(["compile", "runtime", "provided"])
@@ -144,7 +145,7 @@ function coordinateText(groupId: string, artifactId: string, version?: string): 
 }
 
 function isEgovBom(coordinate: MavenCoordinate | undefined): coordinate is MavenCoordinate {
-	return coordinate !== undefined && EGOV_BOM_ARTIFACTS.has(coordinate.artifactId)
+	return coordinate !== undefined && EGOV_BOM_GROUPS.get(coordinate.artifactId) === coordinate.groupId
 }
 
 /**
@@ -266,6 +267,11 @@ function internalParentFile(ctx: Context, file: string, parent: NonNullable<Mave
 	return ctx.has(nested) ? nested : undefined
 }
 
+// 속성 치환이나 버전 범위 판정이 필요한 경우에는 문자열 차이만으로 상속을 끊지 않는다.
+function isFixedVersion(version: string | undefined): boolean {
+	return !!version && !version.includes("${") && !version.startsWith("[") && !version.startsWith("(")
+}
+
 /** 자기 pom + 프로젝트 안 parent 체인(최대 5단)과, 체인 끝의 외부 parent */
 function mavenChain(
 	ctx: Context,
@@ -283,7 +289,8 @@ function mavenChain(
 		const matches =
 			model !== undefined &&
 			(!parent.artifactId || model.artifactId === parent.artifactId) &&
-			(!parent.groupId || !model.groupId || model.groupId === parent.groupId)
+			(!parent.groupId || !model.groupId || model.groupId === parent.groupId) &&
+			(parent.version === model.version || !isFixedVersion(parent.version) || !isFixedVersion(model.version))
 		if (!parentFile || !model || !matches) {
 			return depth < MAX_DEPTH ? { chain, externalParent: parent } : { chain }
 		}

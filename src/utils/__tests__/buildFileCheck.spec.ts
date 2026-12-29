@@ -104,6 +104,23 @@ describe("checkProjectBuild", () => {
 		expect(summary).toMatchObject({ generation: "5.x", version: "5.0.0", result: "OK" })
 	})
 
+	it("4.3 WAR: 공식 web parent만 버전 없는 실행환경 의존성을 관리한다", () => {
+		const war = (group: string) =>
+			run({
+				"/p/pom.xml": pom(`
+${parent(group, "org.egovframe.web.config.parent", "4.3.2")}
+<artifactId>web</artifactId><packaging>war</packaging>
+${deps(rte4("ptl.mvc"), rte4("psl.dataaccess"))}
+`),
+			})
+		const summary = war("org.egovframe.web")
+		const web = moduleOf(summary, "pom.xml")
+		expect(web.runtime).toMatchObject({ generation: "4.x", version: "4.3.2", source: "bom" })
+		expect(lib(web, "ptl-mvc")?.status).toBe("direct")
+		expect(summary.versionConsistency).toMatchObject({ state: "pass", versions: ["4.3.2"] })
+		expect(moduleOf(war("com.example"), "pom.xml").runtime.source).toBe("artifact-pattern")
+	})
+
 	it("4.3.1형은 속성으로 4.x, 3.10형은 3.x", () => {
 		const summary43 = run({
 			"/p/pom.xml": pom(`
@@ -311,6 +328,26 @@ ${deps(
 		expect(moduleForFile("/p/a/src/main/java/X.java", summary, "/p")?.buildFile).toBe("a/pom.xml")
 		expect(moduleForFile("C:\\p\\a\\src\\main\\java\\X.java", summary, "C:\\p")?.buildFile).toBe("a/pom.xml")
 		expect(moduleForFile("/p/other/X.java", summary, "/p")).toBeUndefined()
+	})
+
+	it.each([
+		["2.0", "", "missing"],
+		["1.0", "", "direct"],
+		["1.0", "<relativePath/>", "missing"],
+		["${revision}", "", "direct"],
+		["[1.0,2.0)", "", "direct"],
+	])("로컬 parent 1.0: 선언 버전 %s, 경로 %s → ptl-mvc %s", (version, relativePath, status) => {
+		const summary = run({
+			"/p/pom.xml": multiRootPom(),
+			"/p/a/pom.xml": pom(`
+${parent("com.ex", "root", version, relativePath)}
+<artifactId>a</artifactId>
+${deps(rte5("psl-dataaccess", "5.0.0"))}
+`),
+		})
+		const child = moduleOf(summary, "a/pom.xml")
+		expect(lib(child, "ptl-mvc")?.status).toBe(status)
+		expect(lib(child, "psl-dataaccess")?.status).toBe("direct")
 	})
 
 	it("내부 모듈 의존: 다른 모듈 좌표를 선언하면 그 모듈의 직접 선언을 합친다", () => {

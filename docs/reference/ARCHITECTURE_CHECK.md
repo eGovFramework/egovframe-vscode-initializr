@@ -68,7 +68,7 @@
 | source | 근거 |
 |--------|------|
 | `property` | 버전 속성 (`egovframe.rte.version`, `org.egovframe.rte.version`, `egovframework.rte.version`) |
-| `bom` | BOM (parent 또는 import). `egovframe-web-config-parent`, `egovframe-boot-starter-parent`, `org.egovframe.boot.starter.parent`를 인식하고, 그 버전을 실행환경 버전으로 봅니다. |
+| `bom` | BOM (parent 또는 import). `org.egovframe.web` 그룹의 `egovframe-web-config-parent`와 `org.egovframe.web.config.parent`, `org.egovframe.boot` 그룹의 `egovframe-boot-starter-parent`와 `org.egovframe.boot.starter.parent`의 버전을 실행환경 버전으로 봅니다. |
 | `dependency-version` | 실행환경 의존성에 적힌 버전 |
 | `artifact-pattern` | 실행환경 아티팩트의 이름 패턴 |
 | `manual` | Runtime 드롭다운으로 지정한 세대 |
@@ -77,6 +77,8 @@
 - 실행환경 아티팩트는 artifactId의 접두어로 인식합니다: `egovframework.rte.`(3.x), `org.egovframe.rte.`(4.x), `egovframe-rte-`(5.x).
 - 아티팩트 접두어가 가리키는 세대와 버전이 가리키는 세대가 다르거나 서로 다른 세대의 아티팩트가 섞여 있으면, 세대는 `unknown`이 되고 버전 일관성이 `FAIL`이 됩니다.
 - Runtime 드롭다운에서 세대를 지정하면 모든 모듈의 세대가 지정한 값으로 바뀝니다. 빌드 파일이 없거나 세대를 판정할 수 없는 프로젝트에서도 이 방법으로 DAO / Mapper의 Version 체크를 켤 수 있습니다.
+
+Maven에서 선언한 부모와 로컬 POM의 고정 버전이 다르거나 `<relativePath/>`가 비어 있으면 로컬 부모의 의존성을 상속하지 않습니다. 미해결 속성이나 버전 범위는 문자열만으로 불일치를 단정하지 않습니다. 실제 부모 선택은 Maven에서 확인하세요.
 
 ### 필수 라이브러리 4종
 
