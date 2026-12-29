@@ -85,6 +85,7 @@ const templateContextSchema = z.object({
 	dbTableName: z.string(),
 	attributes: z.array(columnSchema),
 	pkAttributes: z.array(columnSchema),
+	idGeneration: z.object({ pcName: z.string(), method: z.string() }).optional(),
 	packageName: z.string(),
 	className: z.string(),
 	classNameFirstCharLower: z.string(),

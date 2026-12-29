@@ -129,7 +129,11 @@ Oracle의 `NUMBER`는 다음과 같이 매핑합니다.
 
 ### 화면에 영향을 주는 타입과 제약
 
-등록/수정 화면(Thymeleaf, JSP)의 입력란은 컬럼의 Java 타입과 제약 조건에 따라 달라집니다. 아래의 표는 기본 키가 아닌 컬럼에 해당합니다. 기본 키 컬럼은 등록 화면에 입력란이 나오지 않고, 수정 화면에는 읽기 전용 입력란으로 표시됩니다. 그래서 기본 키의 값은 `AUTO_INCREMENT`나 시퀀스처럼 DB가 채우는 방식이어야 하며, 그렇지 않으면 생성된 ServiceImpl이나 화면을 고쳐서 값을 넣어야 합니다.
+등록/수정 화면(Thymeleaf, JSP)의 입력란은 컬럼의 Java 타입과 제약 조건에 따라 달라집니다. 아래의 표는 기본 키가 아닌 컬럼에 해당합니다. 기본 키는 등록 화면에 입력란이 없고, 수정 화면에서는 읽기 전용입니다.
+
+등록할 때 `ServiceImpl`은 문자열 키에 기존 접두사 전략을 적용하고, `Integer`, `Long`, `Short`, `Byte`, `BigDecimal` 키에는 해당 타입의 ID를 발급합니다. 예를 들어 `BIGINT`에는 `getNextLongId()`를 사용합니다. `AUTO_INCREMENT`, `IDENTITY`, `SERIAL` 계열이나 `DEFAULT`가 있는 숫자 키는 값을 설정하지 않아 DB가 채울 수 있습니다. 그 밖의 타입에는 ID를 발급하지 않으므로 DB가 값을 채우지 않는다면 등록 전에 직접 지정해야 합니다.
+
+복합 기본 키는 컬럼 선언 순서상 첫 번째 키에만 이 규칙을 적용합니다. 나머지 키 값은 별도로 지정해야 합니다. 기본 키가 없으면 첫 번째 컬럼을 대상으로 합니다.
 
 | 조건 | 화면에서의 처리 |
 |------|-----------------|
@@ -216,6 +220,7 @@ ERD의 외래키 관계는 컬럼에 붙인 `REFERENCES`와 `FOREIGN KEY (...) R
 | `packageName` | 패키지 이름 | `egovframework.example.sample` |
 | `attributes` | 전체 컬럼의 배열 | |
 | `pkAttributes` | 기본 키 컬럼의 배열 | |
+| `idGeneration.pcName`, `idGeneration.method` | ID를 발급할 때만 제공하는 대상 컬럼 이름과 서비스 메서드 | `OrderId`, `getNextLongId` |
 | `author`, `date`, `version` | 파일 머리 주석에 쓰는 값 | `author`, 생성일, `1.0.0` |
 
 `attributes`와 `pkAttributes`의 각 항목은 다음 필드를 갖습니다.
