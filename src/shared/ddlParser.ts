@@ -263,18 +263,37 @@ export function extractCreateTableStatements(sql: string): CreateTableStatement[
 }
 
 // 컬럼 정의에서 제외할 항목 검사 함수
-function isValidColumnDefinition(column: string, includePrimaryKey = false): boolean {
-	const upper = column.toUpperCase()
+function isValidColumnDefinition(column: string): boolean {
+	// key_name 같은 식별자와 KEY idx_name (...), KEY(...) 같은 인덱스 정의를 구분한다.
+	const constraint = /^(?:KEY|(?:UNIQUE|FOREIGN|PRIMARY)\s+KEY|CONSTRAINT|COMMENT\s+ON)(?=\s|\(|$)/i
+	return column.length > 0 && !constraint.test(column)
+}
 
-	return (
-		column.length > 0 &&
-		!upper.startsWith("UNIQUE KEY") &&
-		!upper.startsWith("KEY") &&
-		!upper.startsWith("CONSTRAINT") &&
-		!upper.startsWith("COMMENT ON") &&
-		!upper.startsWith("FOREIGN KEY") &&
-		(includePrimaryKey || !upper.startsWith("PRIMARY KEY"))
-	)
+// 컬럼 주석이나 DEFAULT 문자열 속 PRIMARY KEY (...)는 테이블 제약이 아니다.
+export function tablePrimaryKeyColumns(definitions: string[]): string[] {
+	for (const definition of definitions) {
+		const match = /^(?:CONSTRAINT\s+(?:(?:"[^"]+"|`[^`]+`|\S+)\s+)?)?PRIMARY\s+KEY\s*\(([^)]+)\)/i.exec(definition)
+		if (match) {
+			return match[1].split(",").map((key) => key.trim().replace(/\s+(?:ASC|DESC)$/i, ""))
+		}
+	}
+	return []
+}
+
+// SQL에 쓸 컬럼명은 그대로 두고 비교할 때만 표기를 맞춘다. 큰따옴표 식별자는 대소문자를 보존한다.
+export function isPrimaryKeyColumn(identifier: string, keys: string[], constraintText: string): boolean {
+	if (!keys.length) {
+		return /\bPRIMARY\s+KEY\b/i.test(constraintText)
+	}
+
+	const name = identifier.replace(/^[`"']|[`"']$/g, "")
+	return keys.some((key) => {
+		const target = key.replace(/^[`"']|[`"']$/g, "")
+		if (identifier.startsWith('"') || key.startsWith('"')) {
+			return name === target
+		}
+		return name.toLowerCase() === target.toLowerCase()
+	})
 }
 
 // DDL 파싱 함수
@@ -293,19 +312,12 @@ export function parseDDL(ddl: string): ParsedDDL {
 	const normalizedStatement = createTableStatement.statement.replace(/\s+/g, " ").trim()
 
 	// 컬럼 정의 추출 (정의 단위로 공백 정규화)
-	const columnDefinitions = createTableStatement.body
-	const columnsArray = splitColumnDefinitions(columnDefinitions)
-		.map((column) => column.replace(/\s+/g, " ").trim())
-		.filter((column) => isValidColumnDefinition(column, true))
+	const definitions = splitColumnDefinitions(createTableStatement.body)
+	const primaryKeyColumns = tablePrimaryKeyColumns(definitions)
+	const columnsArray = definitions.map((column) => column.replace(/\s+/g, " ").trim()).filter(isValidColumnDefinition)
 
 	const attributes: Column[] = []
 	const pkAttributes: Column[] = []
-
-	// PRIMARY KEY 제약조건 찾기
-	const pkConstraintMatch = RegExp(/PRIMARY KEY\s*\(([^)]+)\)/i).exec(normalizedStatement)
-	const primaryKeyColumns = pkConstraintMatch
-		? pkConstraintMatch[1].split(",").map((col) => col.trim().replace(/[`"']/g, ""))
-		: []
 
 	// PostgreSQL: COMMENT ON COLUMN table.col IS 'comment' 파싱
 	const pgColumnComments: Record<string, string> = {}
@@ -334,10 +346,6 @@ export function parseDDL(ddl: string): ParsedDDL {
 
 	// 각 컬럼 파싱
 	columnsArray.forEach((columnDef) => {
-		if (columnDef.trim().toUpperCase().startsWith("PRIMARY KEY")) {
-			return // PRIMARY KEY 정의 줄은 건너뛰기
-		}
-
 		// 기본 컬럼 정보 추출 (백틱 처리 추가)
 		const parts = columnDef.split(" ").filter((part) => part.trim()) // 빈 문자열 제거
 		const columnName = parts[0]?.replace(/[`"']/g, "") // 백틱과 따옴표 제거
@@ -356,13 +364,10 @@ export function parseDDL(ddl: string): ParsedDDL {
 		// 데이터 타입에서 크기 정보 제거
 		const dataType = RegExp(/^\w+/).exec(rawDataType)?.[0] ?? rawDataType
 
-		// PRIMARY KEY 확인 (COMMENT 문자열 본문은 제외해 'primary key' 문구가 든 주석의 오탐 방지)
+		// COMMENT와 문자열 리터럴의 내용을 제약 조건으로 해석하지 않는다.
 		const columnDefWithoutComment = columnDef.replace(/COMMENT\s+'(?:''|[^'])*'/i, "")
-		const isPrimaryKey =
-			primaryKeyColumns.includes(columnName) || columnDefWithoutComment.toUpperCase().includes("PRIMARY KEY")
-
-		// NOT NULL · DEFAULT 확인 (문자열 리터럴 본문은 제외해 DEFAULT 'not null' 같은 값의 오탐 방지)
 		const constraintText = columnDefWithoutComment.replace(/'(?:''|[^'])*'/g, "''")
+		const isPrimaryKey = isPrimaryKeyColumn(parts[0], primaryKeyColumns, constraintText)
 		const isNotNull = isPrimaryKey || /\bNOT\s+NULL\b/i.test(constraintText)
 		const hasDefault =
 			/\b(?:DEFAULT|AUTO_INCREMENT|IDENTITY)\b/i.test(constraintText) || /^(?:SMALL|BIG)?SERIAL$/.test(dataType)
@@ -409,6 +414,11 @@ export function parseDDL(ddl: string): ParsedDDL {
 		throw new Error("No valid columns found in DDL")
 	}
 
+	// 선언된 키를 찾지 못했을 때 첫 컬럼이나 복합 키의 일부만 WHERE에 쓰면 안 된다.
+	if (primaryKeyColumns.length > 0 && pkAttributes.length !== primaryKeyColumns.length) {
+		throw new Error(`Cannot resolve PRIMARY KEY columns: ${primaryKeyColumns.join(", ")}`)
+	}
+
 	return { tableName, dbTableName, tableComment, attributes, pkAttributes }
 }
 
@@ -436,11 +446,11 @@ export function validateDDL(ddl: string): boolean {
 
 	// 각 컬럼 정의 검증
 	const columnDefinitions = createTableStatement.body
-	const columnsArray = splitColumnDefinitions(columnDefinitions).filter((column) => isValidColumnDefinition(column))
+	const columnsArray = splitColumnDefinitions(columnDefinitions).filter(isValidColumnDefinition)
 
 	// 각 컬럼에 컬럼명과 자료형이 있는지 확인
 	for (const columnDef of columnsArray) {
-		const parts = columnDef.split(" ").filter((part) => part.trim())
+		const parts = columnDef.split(/\s+/)
 		const columnName = parts[0]?.replace(/[`"']/g, "")
 		const dataType = parts[1]
 

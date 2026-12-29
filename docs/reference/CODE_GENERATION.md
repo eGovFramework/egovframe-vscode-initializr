@@ -60,7 +60,7 @@ DDL은 외부 SQL 파서를 쓰지 않고 정규식 기반의 파서로 해석�
 2. 본문을 최상위 쉼표로 나누어 컬럼 정의와 제약 조건으로 구분합니다. 문자열 리터럴(COMMENT, DEFAULT의 값) 안에 있는 쉼표, 괄호, 세미콜론은 구분자로 보지 않습니다.
 3. 정의마다 첫 단어를 컬럼 이름으로, 두 번째 단어를 타입으로 읽습니다.
 
-`KEY`, `UNIQUE KEY`, `CONSTRAINT`, `FOREIGN KEY`로 시작하는 정의는 컬럼으로 보지 않고 건너뜁니다.
+`KEY idx_name (key_name)`, `KEY(key_name)` 같은 인덱스와 테이블 제약은 컬럼에서 제외합니다. `key_name`, `keyword`, `constraint_type`처럼 키워드로 시작하는 컬럼은 유지합니다.
 
 ### 이름 변환
 
@@ -80,6 +80,8 @@ DDL은 외부 SQL 파서를 쓰지 않고 정규식 기반의 파서로 해석�
 | `NOT NULL` | 인식합니다. 기본 키가 아닌 NOT NULL 컬럼은 등록/수정 화면의 필수 입력 항목이 됩니다. 기본 키 컬럼도 NOT NULL로 보지만 화면에서는 따로 처리합니다. |
 | `DEFAULT`, `AUTO_INCREMENT`, `IDENTITY`, `SERIAL` 계열 타입 | 값을 비워도 DB가 채우는 컬럼으로 인식합니다. |
 | 외래키 | 코드 생성에는 쓰지 않고 ERD 미리보기에만 표시합니다. |
+
+`key_id BIGINT, PRIMARY KEY (KEY_ID)`처럼 컬럼 이름과 기본 키의 대소문자가 달라도 같은 컬럼으로 인식합니다. 백틱도 같은 규칙을 쓰지만 큰따옴표 식별자는 대소문자를 구분합니다. 테이블에 선언한 기본 키를 모두 찾지 못하면 잘못된 조건으로 SQL을 생성하지 않고 오류를 표시합니다.
 
 기본 키가 없는 테이블은 첫 번째 컬럼을 조회·수정·삭제 SQL의 조건으로 사용합니다. 첫 번째 컬럼이 행을 유일하게 가리키지 않으면 여러 행이 함께 수정되거나 삭제되므로, 기본 키를 선언한 DDL을 사용합니다.
 
@@ -129,7 +131,11 @@ Oracle의 `NUMBER`는 다음과 같이 매핑합니다.
 
 ### 화면에 영향을 주는 타입과 제약
 
-등록/수정 화면(Thymeleaf, JSP)의 입력란은 컬럼의 Java 타입과 제약 조건에 따라 달라집니다. 아래의 표는 기본 키가 아닌 컬럼에 해당합니다. 기본 키 컬럼은 등록 화면에 입력란이 나오지 않고, 수정 화면에는 읽기 전용 입력란으로 표시됩니다. 그래서 기본 키의 값은 `AUTO_INCREMENT`나 시퀀스처럼 DB가 채우는 방식이어야 하며, 그렇지 않으면 생성된 ServiceImpl이나 화면을 고쳐서 값을 넣어야 합니다.
+등록/수정 화면(Thymeleaf, JSP)의 입력란은 컬럼의 Java 타입과 제약 조건에 따라 달라집니다. 아래의 표는 기본 키가 아닌 컬럼에 해당합니다. 기본 키는 등록 화면에 입력란이 없고, 수정 화면에서는 읽기 전용입니다.
+
+등록할 때 `ServiceImpl`은 문자열 키에 기존 접두사 전략을 적용하고, `Integer`, `Long`, `Short`, `Byte`, `BigDecimal` 키에는 해당 타입의 ID를 발급합니다. 예를 들어 `BIGINT`에는 `getNextLongId()`를 사용합니다. `AUTO_INCREMENT`, `IDENTITY`, `SERIAL` 계열이나 `DEFAULT`가 있는 숫자 키는 값을 설정하지 않아 DB가 채울 수 있습니다. 그 밖의 타입에는 ID를 발급하지 않으므로 DB가 값을 채우지 않는다면 등록 전에 직접 지정해야 합니다.
+
+복합 기본 키는 컬럼 선언 순서상 첫 번째 키에만 이 규칙을 적용합니다. 나머지 키 값은 별도로 지정해야 합니다. 기본 키가 없으면 첫 번째 컬럼을 대상으로 합니다.
 
 | 조건 | 화면에서의 처리 |
 |------|-----------------|
@@ -145,7 +151,8 @@ Oracle의 `NUMBER`는 다음과 같이 매핑합니다.
 
 - 화면은 저장하기 전에 브라우저의 입력 검사(`reportValidity()`)를 실행합니다.
 - Controller는 비운 입력란을 빈 문자열이 아니라 `null`로 받습니다(`@InitBinder`의 `StringTrimmerEditor`). 그래서 NULL을 허용하는 숫자, 날짜, 외래키 컬럼을 비운 채 저장할 수 있습니다.
-- Mapper의 INSERT 문은 값이 있는 컬럼만 포함하므로, 비운 컬럼에는 DDL의 DEFAULT가 적용됩니다.
+- Mapper는 값이 하나라도 있으면 `null`이 아닌 컬럼만 INSERT에 포함합니다. `0`과 `false`도 입력값입니다.
+- 모두 `null`이면 첫 컬럼에 `DEFAULT`를 지정하고 나머지는 생략합니다. 예를 들어 `settings`의 첫 컬럼이 `id`라면 `INSERT INTO settings (id) VALUES (DEFAULT)`를 실행합니다. MySQL·PostgreSQL·HSQLDB에서 별도의 MyBatis 방언 설정 없이 사용할 수 있습니다. 기본값이 없는 필수 컬럼은 DB의 제약을 따릅니다.
 
 ## 생성되는 파일
 
@@ -216,6 +223,7 @@ ERD의 외래키 관계는 컬럼에 붙인 `REFERENCES`와 `FOREIGN KEY (...) R
 | `packageName` | 패키지 이름 | `egovframework.example.sample` |
 | `attributes` | 전체 컬럼의 배열 | |
 | `pkAttributes` | 기본 키 컬럼의 배열 | |
+| `idGeneration.pcName`, `idGeneration.method` | ID를 발급할 때만 제공하는 대상 컬럼 이름과 서비스 메서드 | `OrderId`, `getNextLongId` |
 | `author`, `date`, `version` | 파일 머리 주석에 쓰는 값 | `author`, 생성일, `1.0.0` |
 
 `attributes`와 `pkAttributes`의 각 항목은 다음 필드를 갖습니다.

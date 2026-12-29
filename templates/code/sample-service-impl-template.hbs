@@ -3,7 +3,9 @@ package {{packageName}}.service.impl;
 import java.util.List;
 
 import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
+{{#if idGeneration}}
 import org.egovframe.rte.fdl.idgnr.EgovIdGnrService;
+{{/if}}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -37,10 +39,12 @@ public class {{className}}ServiceImpl extends EgovAbstractServiceImpl implements
 	@Resource(name = "{{classNameFirstCharLower}}Mapper")
 	private {{className}}Mapper {{classNameFirstCharLower}}Mapper;
 
+	{{#if idGeneration}}
 	/** ID Generation */
 	@Resource(name = "egovIdGnrService")
 	private EgovIdGnrService egovIdGnrService;
 
+	{{/if}}
 	/**
 	 * 글을 등록한다.
 	 * @param vo - 등록할 정보가 담긴 {{className}}VO
@@ -50,20 +54,14 @@ public class {{className}}ServiceImpl extends EgovAbstractServiceImpl implements
 	public void insert{{className}}({{className}}VO vo) throws Exception {
 		LOGGER.debug(vo.toString());
 
-		/** ID Generation Service */
-		String id = egovIdGnrService.getNextStringId();
-		{{#if pkAttributes.length}}
-		  {{#if (eq pkAttributes.length 1)}}
-		vo.set{{pkAttributes.[0].pcName}}(id);
-		  {{else}}
-		// egovframe-Todo: PK가 복수일 경우 ID Generation 적용 방식 검토 필요
-		vo.set{{pkAttributes.[0].pcName}}(id);
-		  {{/if}}
-		{{else}}
-		vo.set{{attributes.[0].pcName}}(id);
+		{{#if pkAttributes.[1]}}
+		// 복합 기본 키는 첫 번째 키 이외의 값도 등록 전에 채워야 합니다.
 		{{/if}}
+		{{#if idGeneration}}
+		vo.set{{idGeneration.pcName}}(egovIdGnrService.{{idGeneration.method}}());
 		LOGGER.debug(vo.toString());
 
+		{{/if}}
 		{{classNameFirstCharLower}}Mapper.insert{{className}}(vo);
 	}
 

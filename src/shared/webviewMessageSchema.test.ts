@@ -302,6 +302,16 @@ describe("parseWebviewMessage", () => {
 		parseFail({ type: "showWarning", value: { nested: "object" } })
 	})
 
+	it("다운로드할 템플릿 컨텍스트에 ID 생성 대상과 메서드를 보존한다", () => {
+		const idGeneration = { pcName: "UserId", method: "getNextStringId" }
+		const parsed = parseOk({
+			type: "downloadTemplateContext",
+			ddl: "CREATE TABLE users (user_id VARCHAR(36) PRIMARY KEY)",
+			context: { ...validTemplateContext, idGeneration },
+		})
+		expect(parsed).toMatchObject({ context: { idGeneration } })
+	})
+
 	it("downloadTemplateContext의 컬럼 입력란 정보(inputType·inputStep·dateTimePattern·isNotNull·hasDefault)는 strip되지 않고 보존된다", () => {
 		const column = {
 			...validColumn,

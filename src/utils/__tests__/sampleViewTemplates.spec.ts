@@ -53,6 +53,47 @@ function render(templateFile: string, ddl: string = productDDL): string {
 	return Handlebars.compile(fs.readFileSync(templatePath, "utf8"))(context)
 }
 
+it("includes key_name in the VO and INSERT without generating an index property", () => {
+	const ddl = `CREATE TABLE settings (id VARCHAR(36) PRIMARY KEY, key_name VARCHAR(80) NOT NULL, KEY idx_name (key_name))`
+	const mapper = render("sample-mapper-template.hbs", ddl)
+	expect(render("sample-vo-template.hbs", ddl)).toContain("private java.lang.String keyName;")
+	expect(mapper).toContain(`<if test="keyName != null">key_name,</if>`)
+	expect(mapper).toContain(`<if test="keyName != null">#{keyName},</if>`)
+	expect(mapper).not.toContain("idx_name")
+})
+
+describe("KEY-prefixed primary keys across CRUD templates", () => {
+	it.each([
+		["key_id", "BIGINT", "KeyId", "Long"],
+		["key_code", "INT", "KeyCode", "Integer"],
+		["key_name", "VARCHAR(36)", "KeyName", "String"],
+	])("uses %s instead of the first column for ID generation and WHERE clauses", (name, type, setter, method) => {
+		const ddl = `CREATE TABLE settings (label VARCHAR(80), ${name} ${type}, PRIMARY KEY (${name.toUpperCase()}), KEY idx_label (label))`
+		const service = render("sample-service-impl-template.hbs", ddl)
+		expect(service).toContain(`vo.set${setter}(egovIdGnrService.getNext${method}Id());`)
+		expect(service).not.toContain("vo.setLabel(")
+		const mapper = render("sample-mapper-template.hbs", ddl)
+		expect(mapper).not.toContain("idx_label")
+		const property = setter[0].toLowerCase() + setter.slice(1)
+		const predicates = mapper.match(/WHERE\s+\w+\s*=\s*#\{\w+\}/g)?.map((predicate) => predicate.replace(/\s+/g, ""))
+		expect(predicates).toEqual(Array(3).fill(`WHERE${name}=#{${property}}`))
+	})
+
+	it("leaves the auto-increment key to the database", () => {
+		const ddl = "CREATE TABLE settings (label VARCHAR(80), key_id BIGINT AUTO_INCREMENT, PRIMARY KEY (KEY_ID))"
+		expect(render("sample-service-impl-template.hbs", ddl)).not.toContain("EgovIdGnrService")
+		expect(render("sample-mapper-template.hbs", ddl)).toContain('<if test="keyId != null">key_id,</if>')
+	})
+
+	it("keeps both predicates and only assigns the first declared part of a composite key", () => {
+		const ddl = "CREATE TABLE settings (label VARCHAR(80), key_id BIGINT, shop_id INT, PRIMARY KEY (SHOP_ID, KEY_ID))"
+		const service = render("sample-service-impl-template.hbs", ddl)
+		expect(service).toContain("vo.setKeyId(egovIdGnrService.getNextLongId());")
+		expect(service).not.toContain("vo.setShopId(")
+		expect(render("sample-mapper-template.hbs", ddl)).toMatch(/WHERE\s+key_id=#\{keyId\}\s+AND shop_id=#\{shopId\}/)
+	})
+})
+
 describe("sample-thymeleaf-register.hbs", () => {
 	const html = render("sample-thymeleaf-register.hbs")
 
@@ -138,6 +179,48 @@ describe("sample-controller-template.hbs empty input handling", () => {
 		expect(java).toContain("import org.springframework.beans.propertyeditors.StringTrimmerEditor;")
 		expect(java).toContain("import org.springframework.web.bind.WebDataBinder;")
 		expect(java).toContain("import org.springframework.web.bind.annotation.InitBinder;")
+	})
+})
+
+describe("sample-service-impl-template.hbs ID generation", () => {
+	const service = (columns: string) => render("sample-service-impl-template.hbs", `CREATE TABLE orders (${columns});`)
+
+	it.each([
+		["VARCHAR(36)", "String"],
+		["VARCHAR(36) DEFAULT 'pending'", "String"],
+		["INT", "Integer"],
+		["BIGINT", "Long"],
+		["SMALLINT", "Short"],
+		["TINYINT", "Byte"],
+		["NUMBER(9)", "Integer"],
+		["NUMBER(18)", "Long"],
+		["NUMBER(19)", "BigDecimal"],
+		["NUMBER(8,2)", "BigDecimal"],
+		["DECIMAL(12,0)", "BigDecimal"],
+	])("uses the ID service method matching the %s setter", (type, method) => {
+		const java = service(`name VARCHAR(40), order_id ${type} PRIMARY KEY`)
+		expect(java).toContain(`vo.setOrderId(egovIdGnrService.getNext${method}Id());`)
+		expect(java).not.toContain("vo.setName(")
+	})
+
+	it.each(["INT AUTO_INCREMENT", "BIGINT GENERATED ALWAYS AS IDENTITY", "SERIAL", "NUMBER DEFAULT 42", "DATE"])(
+		"does not inject or call the ID service for %s",
+		(type) => {
+			const java = service(`order_id ${type} PRIMARY KEY, name VARCHAR(40)`)
+			expect(java).not.toContain("EgovIdGnrService")
+			expect(java).not.toContain("vo.setOrderId(")
+			expect(java).toContain("ordersMapper.insertOrders(vo);")
+		},
+	)
+
+	it("generates only the first part of a composite key", () => {
+		const java = service("order_id BIGINT, shop_id INT, PRIMARY KEY (order_id, shop_id)")
+		expect(java).toContain("vo.setOrderId(egovIdGnrService.getNextLongId());")
+		expect(java).not.toContain("vo.setShopId(")
+	})
+
+	it("uses the first column's type when no primary key is declared", () => {
+		expect(service("order_id INT, name VARCHAR(40)")).toContain("vo.setOrderId(egovIdGnrService.getNextIntegerId());")
 	})
 })
 
