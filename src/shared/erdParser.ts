@@ -1,4 +1,4 @@
-import { extractCreateTableStatements, splitColumnDefinitions } from "./ddlParser"
+import { extractCreateTableStatements, isPrimaryKeyColumn, splitColumnDefinitions, tablePrimaryKeyColumns } from "./ddlParser"
 
 export interface ErdColumn {
 	name: string
@@ -51,18 +51,12 @@ export function parseErdModel(ddl: string): ErdModel {
 	for (const createTableStatement of createTableStatements) {
 		const tableName = cleanIdentifier(createTableStatement.tableName)
 		const definitions = splitColumnDefinitions(createTableStatement.body)
-		const primaryKeyColumns = new Set<string>()
+		const primaryKeyColumns = tablePrimaryKeyColumns(definitions)
 		const foreignKeyColumns = new Set<string>()
 		const columns: ErdColumn[] = []
 
 		for (const definition of definitions) {
 			const definitionWithoutComment = stripColumnComment(definition)
-			const pkMatch = /PRIMARY\s+KEY\s*\(([^)]+)\)/i.exec(definitionWithoutComment)
-			if (pkMatch) {
-				parseColumnList(pkMatch[1]).forEach((columnName) => primaryKeyColumns.add(columnName))
-				continue
-			}
-
 			const fkMatch = /FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+[`"]?(\w+)[`"]?\s*\(([^)]+)\)/i.exec(
 				definitionWithoutComment,
 			)
@@ -115,7 +109,11 @@ export function parseErdModel(ddl: string): ErdModel {
 			columns.push({
 				name: columnName,
 				dataType,
-				isPrimaryKey: primaryKeyColumns.has(columnName) || /\bPRIMARY\s+KEY\b/i.test(definitionWithoutComment),
+				isPrimaryKey: isPrimaryKeyColumn(
+					parts[0],
+					primaryKeyColumns,
+					definitionWithoutComment.replace(/'(?:''|[^'])*'/g, "''"),
+				),
 				isForeignKey: foreignKeyColumns.has(columnName),
 			})
 		}

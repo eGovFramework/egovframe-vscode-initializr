@@ -29,6 +29,19 @@ describe("parseErdModel", () => {
 		])
 	})
 
+	it("marks the same table keys as CRUD for mixed case, backticks and quoted names", () => {
+		const model = parseErdModel(`CREATE TABLE settings (
+			label VARCHAR(80) DEFAULT 'PRIMARY KEY (label)',
+			key_id BIGINT, \`ShopId\` INT, "TenantId" INT, key_name VARCHAR(80),
+			PRIMARY KEY (KEY_ID, \`shopid\`, "TenantId"), KEY idx_name (key_name)
+		)`)
+		expect(model.tables[0].columns.filter((column) => column.isPrimaryKey).map((column) => column.name)).toEqual([
+			"key_id",
+			"ShopId",
+			"TenantId",
+		])
+	})
+
 	it("parses inline foreign key references", () => {
 		const model = parseErdModel(`
 			CREATE TABLE users (

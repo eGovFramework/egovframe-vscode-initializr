@@ -62,6 +62,38 @@ it("includes key_name in the VO and INSERT without generating an index property"
 	expect(mapper).not.toContain("idx_name")
 })
 
+describe("KEY-prefixed primary keys across CRUD templates", () => {
+	it.each([
+		["key_id", "BIGINT", "KeyId", "Long"],
+		["key_code", "INT", "KeyCode", "Integer"],
+		["key_name", "VARCHAR(36)", "KeyName", "String"],
+	])("uses %s instead of the first column for ID generation and WHERE clauses", (name, type, setter, method) => {
+		const ddl = `CREATE TABLE settings (label VARCHAR(80), ${name} ${type}, PRIMARY KEY (${name.toUpperCase()}), KEY idx_label (label))`
+		const service = render("sample-service-impl-template.hbs", ddl)
+		expect(service).toContain(`vo.set${setter}(egovIdGnrService.getNext${method}Id());`)
+		expect(service).not.toContain("vo.setLabel(")
+		const mapper = render("sample-mapper-template.hbs", ddl)
+		expect(mapper).not.toContain("idx_label")
+		const property = setter[0].toLowerCase() + setter.slice(1)
+		const predicates = mapper.match(/WHERE\s+\w+\s*=\s*#\{\w+\}/g)?.map((predicate) => predicate.replace(/\s+/g, ""))
+		expect(predicates).toEqual(Array(3).fill(`WHERE${name}=#{${property}}`))
+	})
+
+	it("leaves the auto-increment key to the database", () => {
+		const ddl = "CREATE TABLE settings (label VARCHAR(80), key_id BIGINT AUTO_INCREMENT, PRIMARY KEY (KEY_ID))"
+		expect(render("sample-service-impl-template.hbs", ddl)).not.toContain("EgovIdGnrService")
+		expect(render("sample-mapper-template.hbs", ddl)).toContain('<if test="keyId != null">key_id,</if>')
+	})
+
+	it("keeps both predicates and only assigns the first declared part of a composite key", () => {
+		const ddl = "CREATE TABLE settings (label VARCHAR(80), key_id BIGINT, shop_id INT, PRIMARY KEY (SHOP_ID, KEY_ID))"
+		const service = render("sample-service-impl-template.hbs", ddl)
+		expect(service).toContain("vo.setKeyId(egovIdGnrService.getNextLongId());")
+		expect(service).not.toContain("vo.setShopId(")
+		expect(render("sample-mapper-template.hbs", ddl)).toMatch(/WHERE\s+key_id=#\{keyId\}\s+AND shop_id=#\{shopId\}/)
+	})
+})
+
 describe("sample-thymeleaf-register.hbs", () => {
 	const html = render("sample-thymeleaf-register.hbs")
 

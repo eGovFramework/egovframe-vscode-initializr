@@ -207,6 +207,23 @@ describe("ddlParser", () => {
 		expect(validateDDL("CREATE TABLE settings (id INT, key_name)")).toBe(false)
 	})
 
+	it("matches table keys without changing column spelling or treating literal text as a constraint", () => {
+		const result = parseDDL(`CREATE TABLE settings (
+			label VARCHAR(80) DEFAULT 'PRIMARY KEY (label)',
+			key_id BIGINT, tenant_ID INT, key_name VARCHAR(80),
+			CONSTRAINT settings_pk PRIMARY KEY (TENANT_id, KEY_ID),
+			KEY idx_name (key_name)
+		)`)
+		expect(result.pkAttributes.map((column) => column.columnName)).toEqual(["key_id", "tenant_ID"])
+	})
+
+	it("keeps double-quoted identifiers case-sensitive and refuses incomplete key predicates", () => {
+		const ddl = `CREATE TABLE settings (label VARCHAR(80), "KeyId" BIGINT, tenant_id INT, PRIMARY KEY ("KeyId", TENANT_ID))`
+		expect(parseDDL(ddl).pkAttributes.map((column) => column.columnName)).toEqual(["KeyId", "tenant_id"])
+		expect(() => parseDDL(ddl.replace('("KeyId",', '("keyid",'))).toThrow(/PRIMARY KEY/)
+		expect(() => parseDDL("CREATE TABLE settings (label VARCHAR(80), PRIMARY KEY (missing))")).toThrow(/PRIMARY KEY/)
+	})
+
 	it("should strip quotes from column names and convert snake case names", () => {
 		const result = parseDDL(`
 			CREATE TABLE user_profiles (
