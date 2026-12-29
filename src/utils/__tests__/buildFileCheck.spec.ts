@@ -425,6 +425,33 @@ ${props({ revision: "5.0.2" })}
 		expect(generations.result).toBe("NotFound")
 	})
 
+	it("import BOM은 groupId 속성을 풀고, 확인할 수 없는 그룹의 동명 BOM은 건너뛴다", () => {
+		const scope = "<type>pom</type><scope>import</scope>"
+		const summary = run({
+			"/p/pom.xml": pom(`
+${props({ "bom.group": "org.egovframe.boot" })}
+<dependencyManagement><dependencies>
+${dep("${other.group}", "egovframe-boot-starter-parent", "5.0.0", scope)}
+${dep("${bom.group}", "egovframe-boot-starter-parent", "5.1.0", scope)}
+</dependencies></dependencyManagement>
+${deps(rte5("ptl-mvc"), rte5("psl-dataaccess"))}
+`),
+		})
+		expect(moduleOf(summary, "pom.xml").runtime).toMatchObject({ source: "bom", version: "5.1.0" })
+	})
+
+	it("Gradle platform의 그룹 변수를 gradle.properties에서 해석한다", () => {
+		const summary = run({
+			"/p/gradle.properties": "bomGroup=org.egovframe.boot",
+			"/p/build.gradle": `
+dependencies {
+	implementation platform("$bomGroup:egovframe-boot-starter-parent:5.1.0")
+	implementation 'org.egovframe.rte:egovframe-rte-ptl-mvc'
+}`,
+		})
+		expect(moduleOf(summary, "build.gradle").runtime).toMatchObject({ source: "bom", version: "5.1.0" })
+	})
+
 	it("dependencyManagement import BOM은 ${egovframe.rte.version}을 경고 없이 푼다", () => {
 		const summary = run({
 			"/p/pom.xml": pom(`

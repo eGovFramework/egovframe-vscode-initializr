@@ -144,8 +144,13 @@ function coordinateText(groupId: string, artifactId: string, version?: string): 
 	return version ? `${groupId}:${artifactId}:${version}` : `${groupId}:${artifactId}`
 }
 
-function isEgovBom(coordinate: MavenCoordinate | undefined): coordinate is MavenCoordinate {
-	return coordinate !== undefined && EGOV_BOM_GROUPS.get(coordinate.artifactId) === coordinate.groupId
+function isEgovBom(coordinate: MavenCoordinate, properties?: Record<string, string>): boolean {
+	const expected = EGOV_BOM_GROUPS.get(coordinate.artifactId)
+	if (!expected) {
+		return false
+	}
+	const groupId = properties ? resolvePlaceholders(coordinate.groupId, properties) : coordinate.groupId
+	return groupId === expected
 }
 
 /**
@@ -334,7 +339,10 @@ function buildMavenModule(
 	const baseProperties = { ...builtins, ...declared }
 
 	let bom: ModuleModel["bom"]
-	const bomCoordinate = [externalParent, ...chain.flatMap((model) => model.importedBoms)].find(isEgovBom)
+	const bomCoordinate =
+		externalParent && isEgovBom(externalParent)
+			? externalParent
+			: chain.flatMap((model) => model.importedBoms).find((bom) => isEgovBom(bom, baseProperties))
 	if (bomCoordinate) {
 		const version = resolveVersion(bomCoordinate.version, baseProperties, notes)
 		if (version) {
@@ -530,7 +538,7 @@ function buildGradleModule(
 	}
 	let bom: ModuleModel["bom"]
 	const platforms = model.platforms.length > 0 ? model.platforms : (root?.platforms ?? [])
-	const bomCoordinate = platforms.find(isEgovBom)
+	const bomCoordinate = platforms.find((platform) => isEgovBom(platform, declared))
 	if (bomCoordinate) {
 		const version = resolveVersion(bomCoordinate.version, declared, notes)
 		if (version) {

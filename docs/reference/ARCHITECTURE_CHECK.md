@@ -68,7 +68,7 @@
 | source | 근거 |
 |--------|------|
 | `property` | 버전 속성 (`egovframe.rte.version`, `org.egovframe.rte.version`, `egovframework.rte.version`) |
-| `bom` | BOM (parent 또는 import). `org.egovframe.web` 그룹의 `egovframe-web-config-parent`와 `org.egovframe.web.config.parent`, `org.egovframe.boot` 그룹의 `egovframe-boot-starter-parent`와 `org.egovframe.boot.starter.parent`의 버전을 실행환경 버전으로 봅니다. |
+| `bom` | BOM (parent 또는 import). `org.egovframe.web` 그룹의 `egovframe-web-config-parent`와 `org.egovframe.web.config.parent`, `org.egovframe.boot` 그룹의 `egovframe-boot-starter-parent`와 `org.egovframe.boot.starter.parent`의 버전을 실행환경 버전으로 봅니다. Maven import·Gradle platform의 그룹 변수는 선언된 속성으로 해석하며, 그룹을 확인할 수 없으면 BOM 근거로 쓰지 않습니다. |
 | `dependency-version` | 실행환경 의존성에 적힌 버전 |
 | `artifact-pattern` | 실행환경 아티팩트의 이름 패턴 |
 | `manual` | Runtime 드롭다운으로 지정한 세대 |
