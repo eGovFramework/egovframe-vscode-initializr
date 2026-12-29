@@ -10,18 +10,25 @@
 
 	<insert id="insert{{className}}">
 
-			<!-- 값이 없는 컬럼은 INSERT 에서 제외해 테이블에 정의된 DEFAULT 가 적용되도록 한다 -->
 			INSERT INTO {{dbTableName}}
-			<trim prefix="(" suffix=")" suffixOverrides=",">
-			{{#each attributes}}
-				<if test="{{ccName}} != null">{{columnName}},</if>
-			{{/each}}
-			</trim>
-			<trim prefix="VALUES (" suffix=")" suffixOverrides=",">
-			{{#each attributes}}
-				<if test="{{ccName}} != null">{{concat "#{" ccName "}"}},</if>
-			{{/each}}
-			</trim>
+			<choose>
+				<!-- 모든 값이 비어도 유효한 INSERT가 되도록 첫 컬럼에 DB 기본값을 지정한다. -->
+				<when test="{{#each attributes}}{{#unless @first}} and {{/unless}}{{ccName}} == null{{/each}}">
+					({{attributes.[0].columnName}}) VALUES (DEFAULT)
+				</when>
+				<otherwise>
+					<trim prefix="(" suffix=")" suffixOverrides=",">
+					{{#each attributes}}
+						<if test="{{ccName}} != null">{{columnName}},</if>
+					{{/each}}
+					</trim>
+					<trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+					{{#each attributes}}
+						<if test="{{ccName}} != null">{{concat "#{" ccName "}"}},</if>
+					{{/each}}
+					</trim>
+				</otherwise>
+			</choose>
 
 	</insert>
 

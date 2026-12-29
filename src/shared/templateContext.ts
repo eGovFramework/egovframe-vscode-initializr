@@ -33,7 +33,7 @@ const idMethods = new Map([
 ])
 
 function getIdGeneration(column: Column | undefined) {
-	// 문자열 키는 기존 접두사 전략을 유지하고, DB가 채우는 숫자 키는 INSERT에서 생략한다.
+	// 문자열 키는 기존 접두사 전략을 유지하고, DB가 채우는 숫자 키에는 ID를 발급하지 않는다.
 	if (!column || (column.hasDefault && column.javaType !== "java.lang.String")) {
 		return undefined
 	}

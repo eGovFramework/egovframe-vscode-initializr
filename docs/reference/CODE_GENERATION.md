@@ -151,7 +151,8 @@ Oracle의 `NUMBER`는 다음과 같이 매핑합니다.
 
 - 화면은 저장하기 전에 브라우저의 입력 검사(`reportValidity()`)를 실행합니다.
 - Controller는 비운 입력란을 빈 문자열이 아니라 `null`로 받습니다(`@InitBinder`의 `StringTrimmerEditor`). 그래서 NULL을 허용하는 숫자, 날짜, 외래키 컬럼을 비운 채 저장할 수 있습니다.
-- Mapper의 INSERT 문은 값이 있는 컬럼만 포함하므로, 비운 컬럼에는 DDL의 DEFAULT가 적용됩니다.
+- Mapper는 값이 하나라도 있으면 `null`이 아닌 컬럼만 INSERT에 포함합니다. `0`과 `false`도 입력값입니다.
+- 모두 `null`이면 첫 컬럼에 `DEFAULT`를 지정하고 나머지는 생략합니다. 예를 들어 `settings`의 첫 컬럼이 `id`라면 `INSERT INTO settings (id) VALUES (DEFAULT)`를 실행합니다. MySQL·PostgreSQL·HSQLDB에서 별도의 MyBatis 방언 설정 없이 사용할 수 있습니다. 기본값이 없는 필수 컬럼은 DB의 제약을 따릅니다.
 
 ## 생성되는 파일
 

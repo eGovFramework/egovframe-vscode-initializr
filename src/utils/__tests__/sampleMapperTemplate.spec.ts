@@ -188,6 +188,20 @@ describe("sample mapper template insert", () => {
 	)
 	const insert = rendered.match(/<insert id="insertSample">[\s\S]*?<\/insert>/)?.[0] ?? ""
 
+	it("uses the database default only when every property is null", () => {
+		expect(insert).toMatch(
+			/<when test="sampleId == null and sampleName == null and viewCount == null">\s*\(SAMPLE_ID\) VALUES \(DEFAULT\)\s*<\/when>\s*<otherwise>/,
+		)
+		const supplied = insert.match(/<otherwise>([\s\S]*?)<\/otherwise>/)?.[1]
+		expect(supplied).toContain(`<if test="viewCount != null">#{viewCount},</if>`)
+		expect(supplied).not.toContain("DEFAULT")
+	})
+
+	it("can insert a row with only a database-generated key and no bound parameters", () => {
+		const context = createContext([{ columnName: "ROW_ID", ccName: "rowId", isPrimaryKey: true }])
+		expect(renderTemplate(context)).toMatch(/<when test="rowId == null">\s*\(ROW_ID\) VALUES \(DEFAULT\)\s*<\/when>/)
+	})
+
 	it("includes each column only when its value is present", () => {
 		for (const [columnName, ccName] of [
 			["SAMPLE_ID", "sampleId"],
